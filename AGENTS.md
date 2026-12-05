@@ -1,7 +1,7 @@
 # Chalark — agent contract
 
-Family gift-lottery web app (one-night event, iPad stage, Korat). Read this
-before editing. Design record: Obsidian vault `Projects/Chalark.md`.
+Family gift-lottery web app (one-night event, iPad stage). Read this
+before editing.
 
 ## Commands
 

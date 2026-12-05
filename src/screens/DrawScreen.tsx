@@ -183,14 +183,14 @@ export function DrawScreen({
               {gift?.hint && step === 'number' && (
                 <p className="text-xl text-mint">คำใบ้: “{gift.hint}”</p>
               )}
-              {activeDraw.ownGift && state.settings.ownGiftRule === 'keep' && (
+              {activeDraw.ownGift && (
                 <p className="font-display text-3xl text-festive">
                   ได้ของขวัญตัวเอง! 🎁😂
                 </p>
               )}
               {swapOther && (
                 <p className="font-display text-2xl text-mint">
-                  ฉลากสุดท้ายสลับกับ {swapOther.emoji} {swapOther.name}! 🔀
+                  สลับของขวัญกับ {swapOther.emoji} {swapOther.name}! 🔀
                 </p>
               )}
               {step === 'giver' && (

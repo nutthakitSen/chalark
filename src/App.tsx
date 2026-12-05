@@ -4,6 +4,7 @@ import { SetupScreen } from './screens/SetupScreen';
 import { DrawScreen } from './screens/DrawScreen';
 import { ResultsScreen } from './screens/ResultsScreen';
 import { setMuted, unlockAudio } from './audio';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 export default function App() {
   const { state, update, reset } = useParty();
@@ -63,19 +64,21 @@ export default function App() {
         </button>
       </header>
 
-      {state.phase === 'setup' && <SetupScreen {...controller} />}
-      {state.phase !== 'setup' && !showResults && (
-        <DrawScreen {...controller} onFinish={() => setShowResults(true)} />
-      )}
-      {showResults && state.phase === 'finished' && (
-        <ResultsScreen
-          state={state}
-          reset={() => {
-            reset();
-            setShowResults(false);
-          }}
-        />
-      )}
+      <ErrorBoundary>
+        {state.phase === 'setup' && <SetupScreen {...controller} />}
+        {state.phase !== 'setup' && !showResults && (
+          <DrawScreen {...controller} onFinish={() => setShowResults(true)} />
+        )}
+        {showResults && state.phase === 'finished' && (
+          <ResultsScreen
+            state={state}
+            reset={() => {
+              reset();
+              setShowResults(false);
+            }}
+          />
+        )}
+      </ErrorBoundary>
     </div>
   );
 }

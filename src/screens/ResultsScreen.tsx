@@ -9,7 +9,7 @@ export function ResultsScreen({
   state,
   reset,
 }: {
-  state: PartyState;
+  state: PartyState | null;
   reset: () => void;
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
@@ -24,6 +24,19 @@ export function ResultsScreen({
     fireworks();
     playFireworks();
   }, []);
+
+  // Defence in depth: a rejected backup (deserialize → null) must never
+  // white-screen the wall. The app gates this screen on a finished party, so
+  // this only fires for corrupt input.
+  if (!state) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+        <p className="font-display text-3xl text-festive">
+          ไม่พบข้อมูลงาน — เริ่มงานใหม่ได้
+        </p>
+      </div>
+    );
+  }
 
   // Engine invariant: every draw references an existing person and gift.
   const rows = state.draws.map((d) => ({

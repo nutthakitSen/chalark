@@ -92,3 +92,82 @@ describe('own-gift house rules', () => {
     expect(s.draws[0].ownGift).toBe(false);
   });
 });
+
+/** Party where each gift is given by the person at givers[i]. */
+function giverParty(givers: number[], rule: 'keep' | 'redraw'): PartyState {
+  let s = createParty();
+  s = { ...s, settings: { ...s.settings, ownGiftRule: rule } };
+  for (let i = 0; i < givers.length; i++) s = addPerson(s, `P${i + 1}`, '🎁');
+  givers.forEach((g) => (s = registerGift(s, s.people[g].id, '')));
+  return startDraw(s);
+}
+
+/** RNG that fails loudly if asked for an empty range (rng(0) is a crash). */
+const guarded = (vals: number[]): Rng => {
+  const inner = seq(...vals);
+  return (max) => {
+    if (max <= 0) throw new RangeError(`rng called with ${max}`);
+    return inner(max);
+  };
+};
+
+describe('own-gift redraw: pool of only own lots (crash fix)', () => {
+  it('3 people, every gift from person 1: first draw keeps the own lot, no throw', () => {
+    const s = giverParty([0, 0, 0], 'redraw');
+    const next = drawNext(s, guarded([0]));
+    expect(next.draws).toHaveLength(1);
+    expect(next.draws[0]).toMatchObject({
+      personId: s.people[0].id,
+      giftNumber: 1,
+      ownGift: true,
+      swappedWithPersonId: null,
+    });
+    expect(next.phase).toBe('drawing');
+  });
+
+  it('4 people, every gift from person 1: first draw keeps the own lot, no throw', () => {
+    const s = giverParty([0, 0, 0, 0], 'redraw');
+    const next = drawNext(s, guarded([0]));
+    expect(next.draws[0].ownGift).toBe(true);
+    expect(next.draws[0].swappedWithPersonId).toBeNull();
+  });
+
+  it('all gifts from the last person: own lot stands flagged, no crash, bijection holds', () => {
+    let s = giverParty([2, 2, 2], 'redraw');
+    const rng = guarded([0, 0, 0, 0]);
+    while (s.phase === 'drawing') s = drawNext(s, rng);
+    const [a, b, c] = s.people;
+    expect(s.draws.find((d) => d.personId === a.id)!.giftNumber).toBe(1);
+    expect(s.draws.find((d) => d.personId === b.id)!.giftNumber).toBe(2);
+    const dC = s.draws.find((d) => d.personId === c.id)!;
+    expect(dC.giftNumber).toBe(3);
+    expect(dC.ownGift).toBe(true);
+    expect(dC.swappedWithPersonId).toBeNull();
+    expect(new Set(s.draws.map((d) => d.giftNumber))).toEqual(
+      new Set([1, 2, 3]),
+    );
+  });
+
+  it('R2: forced swap target holds a non-own gift, so nobody ends with their own', () => {
+    // gifts 1 -> P3, 2 -> P1, 3 -> P3 (multi-gift giver)
+    let s = giverParty([2, 0, 2], 'redraw');
+    s = drawNext(s, guarded([1, 0])); // P1 draws own 2 -> reroll to 1
+    s = drawNext(s, guarded([0])); // P2 draws 2
+    s = drawNext(s, guarded([0, 0])); // P3 only own 3 left -> must swap with P2
+    expect(s.phase).toBe('finished');
+    expect(s.draws.filter((d) => d.ownGift)).toHaveLength(0);
+    const [p1, p2, p3] = s.people;
+    expect(s.draws.find((d) => d.personId === p1.id)!.giftNumber).toBe(1);
+    expect(s.draws.find((d) => d.personId === p2.id)!.giftNumber).toBe(3);
+    const dP3 = s.draws.find((d) => d.personId === p3.id)!;
+    expect(dP3.giftNumber).toBe(2);
+    expect(dP3.ownGift).toBe(false);
+    expect(dP3.swappedWithPersonId).toBe(p2.id);
+    expect(s.draws.find((d) => d.personId === p2.id)!.swappedWithPersonId).toBe(
+      p3.id,
+    );
+    expect(new Set(s.draws.map((d) => d.giftNumber))).toEqual(
+      new Set([1, 2, 3]),
+    );
+  });
+});

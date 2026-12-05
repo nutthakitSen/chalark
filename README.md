@@ -13,14 +13,12 @@ keepsake card shareable to the family LINE group.
 - **Fair by construction:** crypto RNG, each person draws once, no repeats;
   own-gift house rule configurable (keep 😂 / redraw 🔀 with last-person swap).
 
-Design + decisions: Obsidian vault `Projects/Chalark.md` (R family second brain).
-
 ## Run
 
 ```bash
 npm install
 npm run dev        # develop (HMR)
-npm run check      # gate: tsc + vitest (36 tests) + production build
+npm run check      # gate: tsc + vitest (56 tests) + production build
 npm run preview    # serve the production build (party-day artifact)
 ```
 

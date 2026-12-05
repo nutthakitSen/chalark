@@ -91,6 +91,7 @@ export function canStart(state: PartyState): StartCheck {
 }
 
 export function startDraw(state: PartyState): PartyState {
+  assertSetup(state);
   const check = canStart(state);
   if (!check.ok) throw new Error(`cannot start: ${check.reason}`);
   return { ...state, phase: 'drawing' };
@@ -129,8 +130,12 @@ function giverOf(state: PartyState, giftNumber: number): string | null {
 /**
  * Draw the next lot. House rule 'redraw' avoids own gifts — this deliberately
  * biases the distribution slightly (accepted tradition, not a fairness bug).
- * Last-person edge: only their own lot left → forced swap with a random
- * earlier draw; both draws carry swappedWithPersonId for the animation.
+ * All-own-pool edge (last person, or multi-gift givers mid-party): forced
+ * swap with a random earlier draw holding a gift that is not own for this
+ * person; both draws
+ * carry swappedWithPersonId for the animation. When no such draw exists (e.g.
+ * multi-gift givers, or one person brought every gift) the own pick is
+ * unavoidable: it stands flagged instead of throwing.
  */
 export function drawNext(state: PartyState, rng: Rng = randomInt): PartyState {
   if (state.phase !== 'drawing') throw new Error('not in drawing phase');
@@ -148,21 +153,28 @@ export function drawNext(state: PartyState, rng: Rng = randomInt): PartyState {
     if (others.length > 0) {
       pick = others[rng(others.length)];
     } else {
-      const j = rng(draws.length);
-      const other = draws[j];
-      const otherNumber = other.giftNumber;
-      draws = draws.map((d, i) =>
-        i === j
-          ? {
-              ...d,
-              giftNumber: pick,
-              ownGift: giverOf(state, pick) === d.personId,
-              swappedWithPersonId: person.id,
-            }
-          : d,
-      );
-      pick = otherNumber;
-      swappedWithPersonId = other.personId;
+      // Every remaining lot is own. Trade with an earlier draw that holds a
+      // gift that is not own for this person; rng(0) is never called.
+      const candidates = draws
+        .map((d, i) => ({ d, i }))
+        .filter(({ d }) => !isOwn(d.giftNumber));
+      if (candidates.length > 0) {
+        const { d: other, i: j } = candidates[rng(candidates.length)];
+        const otherNumber = other.giftNumber;
+        draws = draws.map((d, i) =>
+          i === j
+            ? {
+                ...d,
+                giftNumber: pick,
+                ownGift: giverOf(state, pick) === d.personId,
+                swappedWithPersonId: person.id,
+              }
+            : d,
+        );
+        pick = otherNumber;
+        swappedWithPersonId = other.personId;
+      }
+      // No rescue target: the own lot stands (ownGift stays true below).
     }
   }
 

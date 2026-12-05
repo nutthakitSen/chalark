@@ -7,6 +7,7 @@ import {
   removeGift,
   canStart,
   startDraw,
+  drawNext,
 } from './engine';
 import type { PartyState } from './types';
 
@@ -92,6 +93,19 @@ describe('party setup', () => {
     const s = startDraw(partyWith(2, 2));
     expect(s.phase).toBe('drawing');
     expect(s.draws).toEqual([]);
+  });
+
+  it('startDraw refuses to restart a drawing or finished party', () => {
+    const drawing = startDraw(partyWith(2, 2));
+    expect(drawing.phase).toBe('drawing');
+    expect(() => startDraw(drawing)).toThrow();
+
+    let finished = drawing;
+    finished = drawNext(finished, () => 0);
+    finished = drawNext(finished, () => 0);
+    expect(finished.phase).toBe('finished');
+    expect(() => startDraw(finished)).toThrow();
+    expect(finished.phase).toBe('finished');
   });
 
   it('rejects setup edits once drawing started', () => {
